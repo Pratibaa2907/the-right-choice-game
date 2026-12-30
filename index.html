@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Right Choice — Mini Game</title>
+<style>
+  :root { --ink:#222342; --muted:#777894; --purple:#7067df; --lav:#eeedff; --mint:#dff8eb; --pink:#ffe9f0; }
+  * { box-sizing:border-box }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:radial-gradient(circle at 15% 15%,#fce7f1 0,transparent 28%),radial-gradient(circle at 85% 80%,#dff6ef 0,transparent 30%),#f5f5ff; }
+  .game { width:min(100%,560px); background:#fff; border:1px solid #e9e8f6; border-radius:28px; padding:clamp(22px,5vw,36px); box-shadow:0 24px 70px #38356b18; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .tag { font-size:11px; font-weight:800; letter-spacing:1.5px; color:#665bd0; background:var(--lav); padding:8px 12px; border-radius:99px; }
+  .round { color:var(--muted); font-size:13px; font-weight:650; }
+  h1 { font-size:clamp(29px,7vw,42px); line-height:1.05; margin:24px 0 8px; letter-spacing:-1.8px; }
+  .sub { margin:0; color:var(--muted); line-height:1.5; }
+  .scoreline { display:flex; align-items:end; justify-content:space-between; margin:28px 0 10px; }
+  .scoreline small { color:var(--muted); font-weight:700; letter-spacing:1px; font-size:10px; }
+  .score { font-size:28px; font-weight:850; letter-spacing:-1px; }
+  .bar { height:9px; background:#efeff7; border-radius:99px; overflow:hidden; }
+  .fill { height:100%; width:0%; background:linear-gradient(90deg,#8178ed,#59c99a); border-radius:99px; transition:width .3s; }
+  .question { margin:30px 0 18px; font-size:20px; line-height:1.35; letter-spacing:-.4px; }
+  .choices { display:grid; gap:11px; }
+  .choice { width:100%; display:flex; align-items:center; gap:12px; padding:15px; text-align:left; color:var(--ink); font:inherit; font-size:14px; font-weight:650; background:#fff; border:1.5px solid #e9e9f2; border-radius:15px; cursor:pointer; transition:.18s; }
+  .choice:hover:not(:disabled) { border-color:#a7a0f3; background:#faf9ff; transform:translateY(-1px); }
+  .letter { display:grid; place-items:center; flex:0 0 30px; height:30px; border-radius:10px; background:#f1f0fa; color:#6d65c9; font-size:12px; font-weight:850; }
+  .choice.correct { border-color:#55bd88; background:#effbf4; }
+  .choice.correct .letter { background:#d8f4e4; color:#208352; }
+  .choice.wrong { border-color:#e58a9b; background:#fff3f5; }
+  .choice:disabled { cursor:default; }
+  .feedback { display:none; margin-top:17px; padding:15px 16px; border-radius:15px; background:#f6f5ff; font-size:14px; line-height:1.5; }
+  .feedback.show { display:block; }
+  .feedback strong { display:block; margin-bottom:4px; }
+  .actions { display:flex; gap:10px; margin-top:18px; }
+  .primary,.secondary { border:0; border-radius:13px; padding:14px 18px; font:inherit; font-weight:750; cursor:pointer; }
+  .primary { flex:1; background:var(--purple); color:white; box-shadow:0 7px 18px #7067df35; }
+  .primary:hover { background:#5e55ca; }
+  .secondary { background:#f1f0fa; color:#5c58a3; }
+  .primary:focus-visible,.secondary:focus-visible,.choice:focus-visible { outline:3px solid #aaa4ff; outline-offset:3px; }
+  .result { display:none; text-align:center; padding:24px 0 8px; }
+  .result.show { display:block; }
+  .trophy { font-size:65px; margin:6px 0 12px; }
+  .result h2 { font-size:30px; letter-spacing:-1px; margin:0 0 8px; }
+  .result p { color:var(--muted); line-height:1.6; }
+  .result-score { font-size:48px; font-weight:900; color:#655bd2; margin:16px 0; }
+  .footer { text-align:center; margin-top:24px; color:#a0a0b3; font-size:11px; }
+  @media(max-width:420px) { body{padding:12px}.game{border-radius:22px}.question{font-size:18px} }
+</style>
+</head>
+<body>
+<main class="game">
+  <section id="play">
+    <div class="top"><span class="tag">✦ MINI CHALLENGE</span><span class="round" id="round">QUESTION 1 / 5</span></div>
+    <h1>The Right Choice</h1>
+    <p class="sub">Trust your instincts, make smart choices, and collect 10 points to win!</p>
+    <div class="scoreline"><div><small>YOUR SCORE</small><div class="score"><span id="score">0</span><span style="color:#a2a1b8"> / 10</span></div></div><small>🏆 10 POINTS TO WIN</small></div>
+    <div class="bar"><div class="fill" id="progress"></div></div>
+    <h2 class="question" id="question"></h2>
+    <div class="choices" id="choices"></div>
+    <div class="feedback" id="feedback" aria-live="polite"></div>
+    <div class="actions"><button class="secondary" id="restart" type="button">↻ Restart</button><button class="primary" id="next" type="button" disabled>Choose an answer</button></div>
+  </section>
+  <section class="result" id="result" aria-live="polite">
+    <div class="trophy" id="trophy">🏆</div>
+    <h2 id="resultTitle">You did it!</h2>
+    <div class="result-score" id="finalScore">10 / 10</div>
+    <p id="resultText"></p>
+    <button class="primary" id="again" type="button">Play again ↗</button>
+  </section>
+  <div class="footer">A little game of choices · Made for fun ✨</div>
+</main>
+<script>
+const questions = [
+  { q:"You're running late for an important exam. What do you do?", a:["Panic and give up","Stay calm and get there as quickly as possible","Stop to scroll Instagram"], correct:1, why:"Staying calm helps you think clearly and act quickly." },
+  { q:"You find someone's lost wallet on campus. What's the right move?", a:["Keep the money","Leave it where it is","Return it to its owner or the college office"], correct:2, why:"Honesty means doing the right thing even when nobody is watching." },
+  { q:"Your laptop freezes while you're working. What should you do first?", a:["Press random keys repeatedly","Wait a moment, then troubleshoot","Immediately delete your files"], correct:1, why:"A calm, step-by-step approach is safer than rushing." },
+  { q:"A friend seems upset and unusually quiet. What do you do?", a:["Listen and ask if they're okay","Ignore them","Make fun of their feelings"], correct:0, why:"A little kindness and a listening ear can mean a lot." },
+  { q:"You have one hour left before a deadline. What's the smartest choice?", a:["Watch videos","Start with the most important task","Keep postponing it"], correct:1, why:"Prioritising the important work gives you the best chance of finishing." }
+];
+let index = 0, score = 0, locked = false;
+const $ = id => document.getElementById(id);
+function render() {
+  locked = false;
+  const item = questions[index];
+  $("round").textContent = `QUESTION ${index+1} / ${questions.length}`;
+  $("score").textContent = score;
+  $("progress").style.width = `${score*10}%`;
+  $("question").textContent = item.q;
+  $("choices").innerHTML = "";
+  $("feedback").className = "feedback";
+  $("feedback").textContent = "";
+  $("next").disabled = true;
+  $("next").textContent = "Choose an answer";
+  item.a.forEach((answer,i) => {
+    const button = document.createElement("button");
+    button.className = "choice";
+    button.type = "button";
+    const letter = document.createElement("span");
+    letter.className = "letter";
+    letter.textContent = String.fromCharCode(65+i);
+    const label = document.createElement("span");
+    label.textContent = answer;
+    button.append(letter,label);
+    button.addEventListener("click", () => choose(i));
+    $("choices").append(button);
+  });
+}
+function choose(choice) {
+  if (locked) return;
+  locked = true;
+  const item = questions[index], correct = choice === item.correct;
+  if (correct) score += 2;
+  [...$("choices").children].forEach((button,i) => {
+    button.disabled = true;
+    if (i === item.correct) button.classList.add("correct");
+    else if (i === choice) button.classList.add("wrong");
+  });
+  $("score").textContent = score;
+  $("progress").style.width = `${score*10}%`;
+  $("feedback").innerHTML = `<strong>${correct ? "✓ Correct! +2 points" : "Not quite — no points this time."}</strong>${item.why}`;
+  $("feedback").classList.add("show");
+  $("next").disabled = false;
+  $("next").textContent = index === questions.length-1 ? "See my result →" : "Next question →";
+}
+function finish() {
+  $("play").style.display = "none";
+  $("result").classList.add("show");
+  $("finalScore").textContent = `${score} / 10`;
+  if (score === 10) {
+    $("trophy").textContent = "🏆";
+    $("resultTitle").textContent = "YOU WON!";
+    $("resultText").textContent = "Perfect score! You made all the right choices. The trophy is yours!";
+  } else {
+    $("trophy").textContent = score >= 6 ? "🌟" : "💫";
+    $("resultTitle").textContent = "Nice try!";
+    $("resultText").textContent = "Every round is a chance to learn. Give it another go and aim for 10 points!";
+  }
+}
+function restart() {
+  index = 0; score = 0;
+  $("result").classList.remove("show");
+  $("play").style.display = "block";
+  render();
+}
+$("next").addEventListener("click", () => { if (!locked) return; if (index === questions.length-1) finish(); else { index++; render(); } });
+$("restart").addEventListener("click", restart);
+$("again").addEventListener("click", restart);
+render();
+</script>
+</body>
+</html>
